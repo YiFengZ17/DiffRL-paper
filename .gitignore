@@ -18,3 +18,5 @@ paper/*.fdb_latexmk
 results/analysis/
 .pytest_cache/
 paper/build.log
+# synthetic checkpoints are reproducible from experiments/synthetic/bandit.py (seeded); keep logs/summaries/raw arrays
+results/synthetic/*.pt
