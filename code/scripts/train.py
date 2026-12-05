@@ -78,12 +78,15 @@ def main():
             if args.kind == "agent":
                 n_ep = 1 if args.dry_run else ev_cfg["episodes"]
                 max_steps = 50 if args.dry_run else ev_cfg["max_steps"]
-                act = lambda o, z: learner.act(torch.as_tensor(o, dtype=torch.float32, device=args.device)[None], z).cpu().numpy()[0]
+                nc, pol = ev_cfg.get("num_candidates", 1), ev_cfg.get("policy", "ema")
+                act = lambda o, z: learner.act(torch.as_tensor(o, dtype=torch.float32, device=args.device)[None], z,
+                                               num_candidates=nc, policy=pol).cpu().numpy()[0]
                 qf = lambda o, a: learner.critic(torch.as_tensor(o, dtype=torch.float32, device=args.device)[None],
                                                  torch.as_tensor(a, dtype=torch.float32, device=args.device)[None]).mean().item()
                 with torch.no_grad():
                     eps = evaluate(make_env_fn(args.dataset), act, ev_cfg["protocol_seed"], n_ep, K=learner.cfg.K,
-                                   action_dim=data.action_dim, max_steps=max_steps, q_fn=qf, device=args.device)
+                                   action_dim=data.action_dim, max_steps=max_steps, q_fn=qf, device=args.device,
+                                   noise_batch=nc)
                 np.savez_compressed(out / f"eval_{step:07d}.npz", **pack_episodes(eps))
                 rets = [e.ret for e in eps]
                 log.write(json.dumps(dict(step=step, eval_return_mean=float(np.mean(rets)),

@@ -1,5 +1,5 @@
 {
-  "_status": "DRAFT main config (Stage 10). Same TO-VERIFY caveat as pilot.json.",
+  "_status": "DRAFT main config (Stage 10). Per-dataset eta/grad_norm VERIFIED 2026-12-05 against the official Diffusion-QL repo (Zhendong-Wang/Diffusion-Policies-for-Offline-RL@master main.py hyperparameters). Deviations, all deliberate: (1) training length 500k vs official 2M; (2) lr_decay_steps=0 because the official scheduler steps once per 50k-iteration train() call with T_max=num_epochs=2000, so lr decays by <0.1% over training; (3) primary evaluation = single EMA sample (official: online actor, softmax over 50 candidates; available via act(policy='online', num_candidates=50)).",
   "batch_size": 256,
   "max_action": 1.0,
   "steps": {
@@ -24,8 +24,9 @@
     "ema_start": 1000,
     "ema_warmup": "freeze",
     "max_q_backup": false,
-    "lr_decay_steps": 500000,
-    "loss": "dql"
+    "lr_decay_steps": 0,
+    "loss": "dql",
+    "critic_lr": 0.0003
   },
   "datasets": {
     "mujoco/hopper/medium-v0": {
@@ -68,7 +69,9 @@
   "eval": {
     "episodes": 20,
     "max_steps": 1000,
-    "protocol_seed": 2026
+    "protocol_seed": 2026,
+    "policy": "ema",
+    "num_candidates": 1
   },
   "h3": {
     "lams": [

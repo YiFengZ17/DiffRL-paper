@@ -302,3 +302,24 @@ def test_plan_guard_reports_draft():
     import common
     plan_text = common.PLAN.read_text(encoding="utf-8")
     assert common.plan_is_locked() == ("**Status**: DRAFT" not in plan_text)
+
+
+def test_ema_order_matches_official():
+    # Official: EMA check uses the pre-increment counter, so step 0 % 5 == 0 is checked at the first update.
+    ag = DiffusionQL(SD, AD, 1.0, AgentConfig(hidden=32, ema_start=0, ema_every=5, ema_decay=0.0), seed=0)
+    ag.update(_batch())   # step 0: EMA <- actor (decay 0 => copy)
+    assert all(torch.equal(a, b) for a, b in zip(ag.actor.parameters(), ag.actor_ema.parameters()))
+    ag.update(_batch())   # step 1: no EMA update
+    assert not all(torch.equal(a, b) for a, b in zip(ag.actor.parameters(), ag.actor_ema.parameters()))
+
+
+def test_softmax_selection_paired_and_valid():
+    ag = DiffusionQL(SD, AD, 1.0, AgentConfig(hidden=32), seed=0)
+    s, N = torch.randn(3, SD), 50
+    z = ag.actor.make_noise(3 * N, torch.Generator().manual_seed(0))
+    a1 = ag.act(s, z, num_candidates=N, select="softmax", policy="online")
+    a2 = ag.act(s, z, num_candidates=N, select="softmax", policy="online")
+    assert torch.equal(a1, a2) and a1.shape == (3, AD)
+    # selected action must be one of the candidates
+    cand = ag.actor.sample(s.repeat_interleave(N, 0), noise=z).view(3, N, AD)
+    assert all(any(torch.allclose(a1[b], cand[b, j]) for j in range(N)) for b in range(3))

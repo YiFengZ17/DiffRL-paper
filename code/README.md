@@ -21,16 +21,13 @@ The plan is in `refine-logs/EXPERIMENT_PLAN.md` (DRAFT). The scripts refuse to s
 | `scripts/analyze.py` | H1 / H2 analysis (threshold fixed on the calibration seed) |
 | `scripts/intervene.py` | H3 paired intervention arms |
 | `scripts/preflight_timing.py` | measured ms/step, used to project GPU-hours |
-| `configs/{pilot,main}.json` | DRAFT configs; Diffusion-QL per-dataset values are **TO-VERIFY** |
+| `configs/{pilot,main}.json` | DRAFT configs. Diffusion-QL per-dataset values were verified against the official repo; deviations are listed in `_status` |
 | `tests/` | 27 CPU tests (unit tests plus a diagnose → analyze pipeline on a toy environment) |
 
 ## Stage 07 checklist (owner: DeepSeek V4.1 Flash)
 
 1. `pip install -r code/requirements.txt`, then `pytest -q code/tests` (expected: 27 passed).
-2. Verify the TO-VERIFY items against the primary sources and record the outcome in `findings.md`:
-   - Diffusion-QL per-dataset `eta` and `grad_norm`, EMA warm-up behaviour (`ema_warmup`), LR decay, and the evaluation action selection (the official code uses Q-softmax over 50 candidates; our primary protocol uses a single sample, and `num_candidates>1` uses argmax);
-   - the DAC target in `dac_like_loss`;
-   - the DOSER error definition in `denoising_error`.
+2. Diffusion-QL was verified against the official code on 2026-12-05 (see `findings.md`). Two items still need verification before H5 or the B1 comparison is claimed: the DAC target in `dac_like_loss`, and the DOSER error definition in `denoising_error`.
 3. `python code/scripts/train.py --config code/configs/pilot.json --dataset mujoco/hopper/medium-replay-v0 --dry-run`. This checks that the Minari download, environment recovery, evaluation records and checkpoint IO all work.
 4. `python code/scripts/preflight_timing.py --device cuda` on one RTX 2080 Ti. Paste the JSON into plan §8 and re-project the budget.
 5. Only after Kimi locks the plan: run the pilot (P0–P3) as listed in plan §7.

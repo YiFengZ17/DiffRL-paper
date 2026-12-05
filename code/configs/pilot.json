@@ -1,16 +1,61 @@
 {
-  "_status": "DRAFT pilot config (Stage 08). Per-dataset eta/grad_norm are our recollection of the official Diffusion-QL settings (2M steps, lr decay); TO-VERIFY against github.com/Zhendong-Wang/Diffusion-Policies-for-Offline-RL before P0.",
+  "_status": "DRAFT pilot config (Stage 08). Per-dataset eta/grad_norm VERIFIED 2026-12-05 against the official Diffusion-QL repo (Zhendong-Wang/Diffusion-Policies-for-Offline-RL@master main.py hyperparameters). Deviations, all deliberate: (1) training length 200k vs official 2M; (2) lr_decay_steps=0 because the official scheduler steps once per 50k-iteration train() call with T_max=num_epochs=2000, so lr decays by <0.1% over training; (3) primary evaluation = single EMA sample (official: online actor, softmax over 50 candidates; available via act(policy='online', num_candidates=50)).",
   "batch_size": 256,
   "max_action": 1.0,
-  "steps": {"agent": 200000, "behavior": 100000},
-  "checkpoint_every": {"agent": 25000, "behavior": 50000},
-  "agent": {"K": 5, "hidden": 256, "n_critics": 2, "lr": 0.0003, "gamma": 0.99, "tau": 0.005, "eta": 1.0,
-            "grad_norm": 4.0, "ema_decay": 0.995, "ema_every": 5, "ema_start": 1000, "ema_warmup": "freeze",
-            "max_q_backup": false, "lr_decay_steps": 200000, "loss": "dql"},
-  "datasets": {
-    "mujoco/hopper/medium-replay-v0":   {"agent": {"eta": 1.0, "grad_norm": 4.0}},
-    "mujoco/walker2d/medium-replay-v0": {"agent": {"eta": 1.0, "grad_norm": 4.0}}
+  "steps": {
+    "agent": 200000,
+    "behavior": 100000
   },
-  "eval": {"episodes": 20, "max_steps": 1000, "protocol_seed": 2026},
-  "h3": {"lams": [0.5, 0.0], "control_seed": 7, "episodes": 50, "protocol_seed": 4049}
+  "checkpoint_every": {
+    "agent": 25000,
+    "behavior": 50000
+  },
+  "agent": {
+    "K": 5,
+    "hidden": 256,
+    "n_critics": 2,
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "tau": 0.005,
+    "eta": 1.0,
+    "grad_norm": 4.0,
+    "ema_decay": 0.995,
+    "ema_every": 5,
+    "ema_start": 1000,
+    "ema_warmup": "freeze",
+    "max_q_backup": false,
+    "lr_decay_steps": 0,
+    "loss": "dql",
+    "critic_lr": 0.0003
+  },
+  "datasets": {
+    "mujoco/hopper/medium-replay-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 4.0
+      }
+    },
+    "mujoco/walker2d/medium-replay-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 4.0
+      }
+    }
+  },
+  "eval": {
+    "episodes": 20,
+    "max_steps": 1000,
+    "protocol_seed": 2026,
+    "policy": "ema",
+    "num_candidates": 1
+  },
+  "h3": {
+    "lams": [
+      0.5,
+      0.0
+    ],
+    "control_seed": 7,
+    "episodes": 50,
+    "protocol_seed": 4049
+  }
 }

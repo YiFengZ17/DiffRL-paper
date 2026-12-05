@@ -1,9 +1,10 @@
 """Diffusion-QL agent and a pure behaviour-cloning diffusion model.
 
 Re-implementation of the Diffusion-QL update rule (Wang et al., arXiv 2208.06193)
-for this project; hyper-parameter defaults follow the paper's locomotion
-settings and are marked TO-VERIFY in ``configs/`` where they could not be
-checked against the official repository from this environment.
+for this project. Update order, losses, EMA warm-up, critic learning rate and
+evaluation sampling were checked line by line against the official code
+(github.com/Zhendong-Wang/Diffusion-Policies-for-Offline-RL@master,
+``agents/ql_diffusion.py``) on 2026-12-05; see ``findings.md``.
 
 ``loss="dac_like"`` swaps the actor objective for :meth:`DiffusionPolicy.dac_like_loss`
 (second guidance mechanism, hypothesis H5).
@@ -25,7 +26,8 @@ class AgentConfig:
     K: int = 5
     hidden: int = 256
     n_critics: int = 2
-    lr: float = 3e-4
+    lr: float = 3e-4              # actor lr (official: per-dataset 'lr')
+    critic_lr: float = 3e-4       # official code hard-codes 3e-4 for the critic
     gamma: float = 0.99
     tau: float = 0.005
     eta: float = 1.0              # Q-loss weight (Diffusion-QL eta) or DAC temperature
@@ -33,8 +35,8 @@ class AgentConfig:
     ema_decay: float = 0.995
     ema_every: int = 5
     ema_start: int = 1000
-    ema_warmup: str = "freeze"    # before ema_start: "freeze" (EMA stays at init; our reading of
-                                  # the official code, TO-VERIFY) or "copy" (track actor exactly)
+    ema_warmup: str = "freeze"    # before ema_start: "freeze" (EMA stays at init; VERIFIED official
+                                  # behaviour, step_ema() returns early) or "copy" (track actor)
     max_q_backup: bool = False
     lr_decay_steps: int = 0       # cosine decay horizon; 0 disables
     loss: str = "dql"             # "dql" | "dac_like"
@@ -65,7 +67,7 @@ class DiffusionQL:
         self.critic = QEnsemble(state_dim, action_dim, cfg.n_critics, cfg.hidden).to(self.device)
         self.critic_target = copy.deepcopy(self.critic).requires_grad_(False)
         self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=cfg.lr)
-        self.critic_opt = torch.optim.Adam(self.critic.parameters(), lr=cfg.lr)
+        self.critic_opt = torch.optim.Adam(self.critic.parameters(), lr=cfg.critic_lr)
         self.scheds = []
         if cfg.lr_decay_steps > 0:
             for opt in (self.actor_opt, self.critic_opt):
@@ -119,14 +121,16 @@ class DiffusionQL:
         self.critic_opt.zero_grad(set_to_none=True)  # actor loss back-propagated into critic
 
         # targets
-        _soft_update(self.critic_target, self.critic, cfg.tau)
-        self.step += 1
+        # Order as in the official Diffusion_QL.train(): EMA check on the pre-increment
+        # step counter, then critic target update, then step += 1.
         if self.step % cfg.ema_every == 0:
             if self.step < cfg.ema_start:
                 if cfg.ema_warmup == "copy":
                     self.actor_ema.load_state_dict(self.actor.state_dict())
             else:
                 _soft_update(self.actor_ema, self.actor, 1 - cfg.ema_decay)
+        _soft_update(self.critic_target, self.critic, cfg.tau)
+        self.step += 1
         for sch in self.scheds:
             sch.step()
         return dict(
@@ -136,21 +140,35 @@ class DiffusionQL:
 
     # ------------------------------------------------------------ acting
     @torch.no_grad()
-    def act(self, state: torch.Tensor, noise: torch.Tensor, num_candidates: int = 1, drift_hook=None):
+    def act(self, state: torch.Tensor, noise: torch.Tensor, num_candidates: int = 1, drift_hook=None,
+            select: str = "softmax", policy: str = "ema"):
         """Evaluation action.
 
-        ``num_candidates == 1`` (primary protocol): a single EMA-policy sample.
-        ``num_candidates > 1``: Diffusion-QL's Q-softmax resampling over
-        candidates; ``noise`` must then have batch ``B * num_candidates`` and the
-        selection uses a deterministic argmax to keep paired evaluation exact.
+        ``num_candidates == 1`` (primary protocol): a single policy sample.
+        ``num_candidates > 1``: candidate resampling with ``critic_target.q_min``.
+        ``select="softmax"`` reproduces the official ``sample_action`` (multinomial
+        over softmax(Q), 50 candidates); the categorical draw uses Gumbel-max with
+        uniforms derived from ``noise[K]``, which the reverse chain never uses, so
+        paired evaluation stays exact. ``select="argmax"`` is deterministic.
+
+        ``policy``: the official ``sample_action`` uses the *online* actor
+        (``self.actor``), not the EMA model; ``"ema"`` is our primary choice and
+        ``"online"`` reproduces the official evaluation.
         """
+        net = self.actor_ema if policy == "ema" else self.actor
         if num_candidates == 1:
-            return self.actor_ema.sample(state, noise=noise, drift_hook=drift_hook)
+            return net.sample(state, noise=noise, drift_hook=drift_hook)
         B = state.shape[0]
         sr = state.repeat_interleave(num_candidates, 0)
-        cand = self.actor_ema.sample(sr, noise=noise, drift_hook=drift_hook)
+        cand = net.sample(sr, noise=noise, drift_hook=drift_hook)
         qv = self.critic_target.q_min(sr, cand).view(B, num_candidates)
-        idx = qv.argmax(1)
+        if select == "softmax":
+            u = torch.special.ndtr(noise[-1][:, 0]).clamp(1e-12, 1 - 1e-12).view(B, num_candidates)
+            idx = (qv - torch.log(-torch.log(u))).argmax(1)
+        elif select == "argmax":
+            idx = qv.argmax(1)
+        else:
+            raise ValueError(select)
         return cand.view(B, num_candidates, -1)[torch.arange(B), idx]
 
     def state_dict(self):
