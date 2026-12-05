@@ -93,16 +93,20 @@ def dpad_features(
 
 # ----------------------------------------------------------------- baselines
 @torch.no_grad()
-def denoising_error(behavior: DiffusionPolicy, state, action, noises: torch.Tensor) -> torch.Tensor:
-    """B1: DOSER-style per-step reconstruction error of the behaviour model.
+def denoising_error(behavior: DiffusionPolicy, state, action, noises: torch.Tensor, levels=None) -> torch.Tensor:
+    """B1: DOSER-style denoising reconstruction error of the behaviour model.
 
-    Mean over levels and M fixed noises of ``|eps_beta(x_i, i, s) - eps|^2`` with
-    ``x_i = q(x_i | a)``. Our approximation of DOSER (arXiv 2605.08202); verify the
-    exact definition before claiming a faithful comparison. ``noises``: (M, B, A).
+    Mean over the chosen steps ``levels`` (0-indexed; default all) and M fixed
+    noises of ``|eps_beta(x_i, i, s) - eps|^2`` with ``x_i = q(x_i | a)``.
+    DOSER (arXiv 2605.08202, ICLR 2026) uses a *single-step* denoising
+    reconstruction error (per search-result summaries, 2026-12-05); pass e.g.
+    ``levels=[0]`` for a single-step variant. The exact step and error form
+    (noise vs action reconstruction) are still UNVERIFIED (arXiv blocked here).
+    ``noises``: (M, B, A).
     """
     errs = []
     for m in range(noises.shape[0]):
-        for i in range(behavior.K):
+        for i in (range(behavior.K) if levels is None else levels):
             iv = torch.full((state.shape[0],), i, device=state.device, dtype=torch.long)
             x = behavior.q_sample(action, iv, noises[m])
             errs.append(((behavior.eps(x, i, state) - noises[m]) ** 2).mean(-1))
@@ -137,6 +141,7 @@ def baseline_features(
     q = critic(state, action)
     feats = dict(
         B1_denoise_err=denoising_error(behavior, state, action, eps_noises),
+        B1_denoise_err_1step=denoising_error(behavior, state, action, eps_noises, levels=[0]),
         B2_q_std=q.std(0, unbiased=False),
         B3_q_abs=q.mean(0).abs(),
         B3_q_signed=q.mean(0),

@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--batch", type=int, default=2048)
     ap.add_argument("--diag-seed", type=int, default=12345)
     ap.add_argument("--no-knn", action="store_true")
+    ap.add_argument("--grad-critic", default=None,
+                    help="FQE checkpoint (scripts/fqe.py): compute g_k with this independent critic (plan §10)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--allow-draft-plan", action="store_true")
     args = ap.parse_args()
@@ -42,6 +44,13 @@ def main():
     beh, bmeta = load_behavior(args.behavior_ckpt, args.device)
     assert meta["dataset"] == bmeta["dataset"], "agent and behaviour model must share the dataset"
     eps = unpack_episodes(np.load(args.eval_npz))
+    grad_critic = agent.critic
+    if args.grad_critic:
+        from dpad.critic import QEnsemble
+        ck = torch.load(args.grad_critic, map_location=args.device, weights_only=False)
+        n_heads = len({k.split(".")[1] for k in ck["state"]["critic"] if k.startswith("qs.")})
+        grad_critic = QEnsemble(meta["state_dim"], meta["action_dim"], n_heads, agent.cfg.hidden).to(args.device)
+        grad_critic.load_state_dict(ck["state"]["critic"])
 
     recs = [overestimation_records(e, args.gamma, args.tail, meta["reward_scale"], meta["reward_shift"]) for e in eps]
     S = np.concatenate([e.states[r["step"]] for e, r in zip(eps, recs)])
@@ -64,7 +73,7 @@ def main():
         a = torch.as_tensor(A[lo:lo + args.batch], device=args.device)
         B = s.shape[0]
         noises = torch.randn(args.M, K + 1, B, adim, generator=g).to(args.device)
-        f = dpad_features(agent.actor_ema, beh.model, agent.critic, s, noises, args.grad_at)
+        f = dpad_features(agent.actor_ema, beh.model, grad_critic, s, noises, args.grad_at)
         for k in out:
             out[k].append(f[k].cpu().numpy())
         bf = baseline_features(beh.model, agent.critic, s, a, torch.randn(args.M, B, adim, generator=g).to(args.device),
@@ -77,7 +86,8 @@ def main():
     res.update(lab)
     res["base_names"] = np.array(sorted(base))
     res["K"] = np.array(K)
-    dst = Path(args.out) if args.out else Path(args.eval_npz).with_name(Path(args.eval_npz).name.replace("eval_", f"features_{args.grad_at}_"))
+    tag = args.grad_at + ("_fqe" if args.grad_critic else "")
+    dst = Path(args.out) if args.out else Path(args.eval_npz).with_name(Path(args.eval_npz).name.replace("eval_", f"features_{tag}_"))
     np.savez_compressed(dst, **res)
     print(f"wrote {dst}: {len(S)} states")
 

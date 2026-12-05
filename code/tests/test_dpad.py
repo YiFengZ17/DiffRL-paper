@@ -132,7 +132,7 @@ def test_features_shapes_and_baselines():
     a = torch.rand(10, AD) * 2 - 1
     data = torch.randn(50, SD + AD)
     bf = baseline_features(b, critic, s, a, torch.randn(M, 10, AD), data, torch.zeros(SD + AD), torch.ones(SD + AD))
-    assert set(bf) == {"B1_denoise_err", "B2_q_std", "B3_q_abs", "B3_q_signed", "B3_a_norm", "B4_knn", "B5_grad_norm"}
+    assert set(bf) == {"B1_denoise_err", "B1_denoise_err_1step", "B2_q_std", "B3_q_abs", "B3_q_signed", "B3_a_norm", "B4_knn", "B5_grad_norm"}
     assert all(v.shape == (10,) and torch.isfinite(v).all() for v in bf.values())
     assert (denoising_error(b, s, a, torch.randn(M, 10, AD)) >= 0).all()
 

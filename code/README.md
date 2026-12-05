@@ -21,19 +21,27 @@ The plan is in `refine-logs/EXPERIMENT_PLAN.md` (DRAFT). The scripts refuse to s
 | `scripts/analyze.py` | H1 / H2 analysis (threshold fixed on the calibration seed) |
 | `scripts/intervene.py` | H3 paired intervention arms |
 | `scripts/preflight_timing.py` | measured ms/step, used to project GPU-hours |
+| `dpad/fqe.py`, `scripts/fqe.py` | independent FQE critic; `diagnose.py --grad-critic` recomputes φ with it (plan §10) |
+| `scripts/h4_leading.py` | H4 checkpoint-level collapse prediction |
+| `scripts/make_jobs.py` | pilot/main job graph (JSONL with dependencies and GPU-h estimates) → `refine-logs/jobs_{pilot,main}.jsonl` |
+| `scripts/run_queue.py` | local dependency-aware runner: N GPUs × P processes per GPU, resumable; `--dry-run` prints the makespan estimate |
 | `configs/{pilot,main}.json` | DRAFT configs. Diffusion-QL per-dataset values were verified against the official repo; deviations are listed in `_status` |
-| `tests/` | 27 CPU tests (unit tests plus a diagnose → analyze pipeline on a toy environment) |
+| `tests/` | 34 CPU tests (unit tests, tool tests, and a diagnose → analyze pipeline on a toy environment) |
 
 ## Stage 07 checklist (owner: DeepSeek V4.1 Flash)
 
-1. `pip install -r code/requirements.txt`, then `pytest -q code/tests` (expected: 27 passed).
+1. `pip install -r code/requirements.txt`, then `pytest -q code/tests` (expected: 34 passed).
 2. Diffusion-QL was verified against the official code on 2026-12-05 (see `findings.md`). Two items still need verification before H5 or the B1 comparison is claimed: the DAC target in `dac_like_loss`, and the DOSER error definition in `denoising_error`.
 3. `python code/scripts/train.py --config code/configs/pilot.json --dataset mujoco/hopper/medium-replay-v0 --dry-run`. This checks that the Minari download, environment recovery, evaluation records and checkpoint IO all work.
 4. `python code/scripts/preflight_timing.py --device cuda` on one RTX 2080 Ti. Paste the JSON into plan §8 and re-project the budget.
-5. Only after Kimi locks the plan: run the pilot (P0–P3) as listed in plan §7.
+5. Only after Kimi locks the plan: run the pilot (P0–P3) as listed in plan §7, e.g.
+   `python code/scripts/run_queue.py refine-logs/jobs_pilot.jsonl --gpus 0,1,2 --per-gpu 2`. Regenerate the job files with `--ms-per-step <measured>` first.
 
 ## Known gaps (deliberately left for after the lock)
 
-- Independent-critic (FQE) label sensitivity analysis (plan §10) is not implemented yet.
-- H4 checkpoint-level collapse analysis needs a small aggregation script over `train_log.jsonl` and per-checkpoint features.
-- No `aris-automation submit` wrapper is included. GPU jobs must go through the project's authorised queue on the origin machine.
+- No `aris-automation submit` wrapper is included, because its interface is not visible from this repository. `refine-logs/jobs_*.jsonl` is the translation source; `run_queue.py` is the local fallback.
+- H5 (`--loss dac_like`) jobs are not yet in `make_jobs.py`. Add them after the DAC target has been verified.
+
+## Synthetic mechanism study
+
+`experiments/synthetic/` contains a pre-registered CPU study on an offline bandit with known reward. Its protocol is `PROTOCOL.md` and its results are under `results/synthetic/`. It is exploratory and pre-lock: not pilot evidence.

@@ -44,7 +44,7 @@ The **primary test is sign-agnostic** (cross-validated predictive value). Sign-s
 
 | ID | Feature | Rationale |
 |---|---|---|
-| B1 | DOSER-style per-step denoising reconstruction error of the behaviour model at `(s,a_0)`, averaged over levels and fixed noises | closest neighbour (2605.08202) |
+| B1 | DOSER-style denoising reconstruction error of the behaviour model at `(s,a_0)`, in two variants: averaged over all levels, and single-step (DOSER uses a single-step error per its abstract; the exact step is unverified) | closest neighbour (2605.08202, ICLR 2026) |
 | B2 | critic disagreement `std_i Q_i(s,a_0)` (N = 2 as in Diffusion-QL; ablation N = 5) | uncertainty-weighted guidance literature |
 | B3 | `|Q̂(s,a_0)|`, signed `Q̂(s,a_0)` and `‖a_0‖` | scale confounds |
 | B4 | distance from `(s,a_0)` to its nearest dataset neighbour (state-normalised, 5-NN mean) | support proxy |
@@ -105,6 +105,17 @@ Holm–Bonferroni correction is applied across H1–H4. The flagged set F is cho
 | Reserve | | | ≈ 15 |
 | **Total** | | | **≈ 76 ≤ 96** |
 
+**Job graph and wall-clock (2026-12-05).** `code/scripts/make_jobs.py` builds the dependency graph (`refine-logs/jobs_{pilot,main}.jsonl`), and `run_queue.py --dry-run` gives a list-scheduling makespan. Both use the 3.5 ms/step estimate. H5 and the reserve are excluded.
+
+| Graph | Jobs | GPU-h | 3 GPUs × 1 proc | 3 GPUs × 2 procs (lower bound) | 4 GPUs × 1 proc |
+|---|---:|---:|---:|---:|---:|
+| Pilot | 16 | 3.7 | 1.4 h | 0.9 h | — |
+| Main | 1195 | 65.9 | 22.0 h | 11.0 h | 16.5 h |
+| Main at 2 ms/step | | 38.1 | 12.7 h | | |
+| Main at 6 ms/step | | 114.4 | 38.1 h | | |
+
+The 6 ms/step scenario would exceed the 96 GPU-h cap. If the measured preflight is above about 4.5 ms/step, reduce to 2 seeds × 3 η or 400k steps and escalate to Kimi before the main phase.
+
 The brief's per-task pilot cap (≤ 2 GPU-h) is respected by the pilot design. Any overrun beyond 20 % on an item is logged and escalated, not absorbed silently.
 
 ## 9. Stop criteria
@@ -120,5 +131,5 @@ The brief's per-task pilot cap (≤ 2 GPU-h) is respected by the pilot design. A
 - **Tweedie `â0_k` is crude at high noise.** Ablate `g_k` computed at `a_k` directly versus at `â0_k`.
 - **η grid creates trivial separability.** H1 is also tested *within* each η arm.
 - **Label leakage.** Folds are grouped by episode; F is chosen on calibration seeds only.
-- **Critic-shared label confound.** B5 and signed Q̂ are included in the baseline. As a further check, the label is recomputed with an *independent* critic (FQE on the final policy, a separate seed) for a 1-dataset sensitivity analysis.
+- **Critic-shared label confound.** B5 and signed Q̂ are included in the baseline. As a further check, φ is recomputed with the gradients of an *independent* FQE critic (`code/scripts/fqe.py`, separate seed; `diagnose.py --grad-critic`), while the label keeps the agent's own critic. This is a 1-dataset sensitivity analysis, about 1 GPU-h from the reserve.
 - **Pairing invalid across arms.** Arms share the noise-to-action map except at the modified levels, so the coupling is meaningful here. ρ is reported anyway.

@@ -1,0 +1,133 @@
+% DPAD paper skeleton — DRAFT written 2026-12-05 ahead of the Stage 06 lock.
+% Stage 13 owner: Kimi 3.1 Pro. This file contains NO empirical results.
+% Every \pending{} marks text that may only be filled from raw result files
+% (see idea-stage/docs/research_contract.md for the claim ledger).
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\newcommand{\pending}[1]{\textcolor{red}{[\textsc{pending}: #1]}}
+\newcommand{\draftnote}[1]{\textcolor{blue}{[note: #1]}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\cosim}{cos}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\title{Where Does Value Guidance Fail?\\Per-Noise-Level Alignment Diagnostics for Diffusion Actor-Critic Methods}
+\author{\pending{authors}}
+\date{\textcolor{red}{DRAFT --- no results; not for circulation}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Diffusion policies are now a standard policy class for offline reinforcement learning. Value guidance steers their denoising chain toward high critic values, and it is also a known route to critic exploitation and training collapse. Existing safeguards act on whole samples: ensemble disagreement, behaviour-likelihood or denoising-error scores, and pessimistic targets. None of them asks \emph{where along the denoising chain} guidance goes wrong. We introduce DPAD, a per-noise-level diagnostic. At every reverse step it compares the policy's departure from a frozen behaviour model with the critic's ascent direction, and records the strength of that departure. DPAD needs no extra training beyond a behaviour-cloning model and no environment interaction. We test three properties under a pre-registered protocol with paired-noise evaluation: (i) whether the profile predicts critic over-estimation beyond strong per-sample baselines, (ii) whether the signal is localised in noise level, and (iii) whether a test-time intervention restricted to the flagged levels changes the failure, which makes the link causal rather than correlational. \pending{one-sentence summary of supported findings, written at Stage 12 from the claim ledger}
+\end{abstract}
+
+\section{Introduction}
+Diffusion and flow policies represent multimodal action distributions that unimodal Gaussian actors cannot \citep{chi2023diffusionpolicy,janner2022diffuser,ajay2023decisiondiffuser}. In offline RL they are typically combined with a learned critic, either by back-propagating the critic through the denoising chain \citep{wang2023diffusionql}, by regressing noise toward a value-tilted target \citep{fang2024dac}, by resampling \citep{hansenestruch2023idql}, or by distillation into a one-step actor \citep{chen2024dtql}. All of these inherit the basic hazard of offline RL: wherever the data are thin, the critic is unreliable, and the policy is rewarded for finding exactly those regions.
+
+Two families of safeguards dominate. \emph{Uncertainty-based} methods down-weight guidance where critic ensembles disagree \citep{qensemble2024}. \emph{Support-based} methods penalise actions that the behaviour model finds unlikely; a recent variant (DOSER) uses the single-step denoising reconstruction error of a diffusion behaviour model as an OOD score \citep{doser2026}. Both produce one number per state–action pair. Yet a diffusion policy does not produce an action in one step. It produces a chain of $K$ partial updates, each at a different noise level, and value guidance can enter at any of them.
+
+\paragraph{Question.} \emph{At which noise levels does value guidance depart from what the critic actually supports, and is that departure what drives failure?}
+
+\paragraph{Contributions} (conditional on the evidence; see the claim ledger):
+\begin{enumerate}
+  \item \textbf{DPAD}, a per-noise-level profile of guidance alignment and dominance, computed from the trained policy, a frozen behaviour model and the critic (\cref{sec:method}).
+  \item A \textbf{pre-registered evaluation} of its incremental predictive validity against five baseline families, including a control for the confound that features and labels share the critic (\cref{sec:protocol}).
+  \item A \textbf{level-selective test-time intervention} that tests causality with random-level and all-level controls under a paired-noise protocol.
+  \item \pending{results summary: which of C-1 to C-5 survived}.
+\end{enumerate}
+
+\section{Related work}
+\paragraph{Diffusion policies in offline RL.} Diffusion-QL trains a DDPM policy \citep{ho2020ddpm} with a behaviour-cloning loss plus a critic term back-propagated through the chain \citep{wang2023diffusionql}. DAC turns the KL-constrained policy improvement step into noise regression toward a soft-Q-guided target \citep{fang2024dac}. BDPO estimates values at intermediate diffusion steps \citep{bdpo2025}. NSPG defines a Q-function over noisy latents and reports that strong guidance pushes the policy off the data support \citep{nspg2026}. IDQL and DTQL avoid guidance gradients through resampling or a trust-region distillation \citep{hansenestruch2023idql,chen2024dtql}. Our diagnostic applies to the gradient-guided family. We study Diffusion-QL and a DAC-style variant.
+
+\paragraph{Online fine-tuning and per-step structure.} DPPO and DDPO treat the denoising chain as an MDP and optimise per-step likelihood ratios \citep{ren2025dppo,black2024ddpo}. D3P adapts the number of denoising steps \citep{d3p2025}, and AWM analyses RL objectives through score matching \citep{awm2025}. These works exploit per-step structure for optimisation. We exploit it for diagnosis.
+
+\paragraph{Uncertainty and support signals.} Q-ensembles \citep{qensemble2024} and denoising-error OOD scores \citep{doser2026} are the closest diagnostics. DPAD is different in kind. It does not measure how unusual a sample is. It measures whether the policy's guidance-induced drift at each level points where the critic's gradient points, and how much that drift dominates the behaviour drift. We treat both prior signals as baselines that DPAD must beat.
+
+\paragraph{Reliable evaluation.} We follow established RL reporting practice \citep{agarwal2021precipice}. Following common random numbers \citep{law2015simulation}, we share environment and denoising noise between compared arms. Pairing is known to help only under positive outcome correlation \citep{pairedseeds2025} and can hurt otherwise \citep{yadav2026crn}, so we report the correlation and fall back to independent estimators when it is not positive. Recent robot-policy work shows that the initial noise vector alone can change success substantially \citep{goldenticket2026}, which motivates treating denoising noise as an explicit variance source.
+
+\section{Method}\label{sec:method}
+\subsection{Setting}
+A diffusion policy $\pi_\theta$ generates $a_0$ from $a_K\sim\mathcal N(0,I)$ through reverse steps
+\begin{equation}
+  a_{k-1} = \mu_\theta(a_k,k,s) + \sigma_k z_k,\qquad z_k\sim\mathcal N(0,I),\ \sigma_1=0,
+\end{equation}
+where $\mu_\theta$ is the DDPM posterior mean computed from the noise prediction $\epsilon_\theta$ \citep{ho2020ddpm}. Let $\pi_\beta$, with mean $\mu_\beta$, be a diffusion model of identical architecture trained by behaviour cloning only and then frozen, and let $Q_\psi=\frac1N\sum_i Q_{\psi_i}$ be the critic. Write $\hat a_0^{(k)}=(a_k-\sqrt{1-\bar\alpha_k}\,\epsilon_\theta(a_k,k,s))/\sqrt{\bar\alpha_k}$ for the Tweedie estimate of the clean action \citep{efron2011tweedie}, clipped to the action box.
+
+\subsection{The DPAD profile}
+\begin{definition}[Per-level drift decomposition]
+On the policy's own chain, at level $k$, define the \emph{guidance drift} $d_k=\mu_\theta(a_k,k,s)-\mu_\beta(a_k,k,s)$, the \emph{behaviour drift} $b_k=\mu_\beta(a_k,k,s)-a_k$, and the \emph{critic ascent direction} $g_k=\nabla_a Q_\psi(s,a)\big|_{a=\hat a_0^{(k)}}$.
+\end{definition}
+\begin{definition}[DPAD]
+The profile of state $s$ is
+\begin{equation}
+  \varphi(s)=\big(A_k,\ \log R_k,\ C_k\big)_{k=1}^{K},\quad
+  A_k=\cosim(d_k,g_k),\ \ R_k=\tfrac{\|d_k\|}{\|b_k\|+\varepsilon},\ \ C_k=\cosim(\mu_\theta-a_k,\,b_k),
+\end{equation}
+averaged over $M$ fixed noise streams.
+\end{definition}
+$A_k$ asks whether the policy departs from the behaviour model in the direction the critic rewards. $R_k$ asks how strongly guidance overrides behaviour at that level. The two competing failure mechanisms predict opposite signs:
+\begin{itemize}
+  \item \emph{exploitation}: high $A_k$ and high $R_k$ where the critic over-estimates;
+  \item \emph{incoherence}: low $A_k$, meaning the guidance drift is unrelated to the critic.
+\end{itemize}
+Our primary test is therefore sign-agnostic.
+
+\paragraph{Cost.} DPAD requires one extra forward pass of $\pi_\beta$ and one critic gradient per level and per noise stream: $\mathcal O(MK)$ network evaluations per state. It needs no environment interaction.
+
+\begin{proposition}[Sanity properties]\label{prop:sanity}
+(i) If $\pi_\theta=\pi_\beta$, then $d_k=0$, $R_k=0$ and, by convention, $A_k=0$ for all $k$. (ii) If $\mu_\theta=\mu_\beta+c\,g_k$ with $c>0$ (respectively $c<0$) and the noise prediction is unchanged, then $A_k=1$ (respectively $-1$).
+\end{proposition}
+\noindent Both properties follow from the definitions and are verified numerically in the test suite (\texttt{code/tests}).
+
+\subsection{Level-selective intervention}
+Given a flagged set $F\subseteq\{1,\dots,K\}$, chosen on calibration seeds only, we replace the reverse mean at $k\in F$ by
+\begin{equation}
+  \tilde\mu_k=\mu_\beta(a_k,k,s)+\lambda\,d_k,\qquad \lambda\in\{0.5,0\},
+\end{equation}
+and leave all other levels unchanged. Controls are an equal-size random set, all levels, and no change. All arms share the same evaluation noise, so their differences are paired.
+
+\section{Experimental protocol}\label{sec:protocol}
+\draftnote{Mirror of the locked plan; update only from refine-logs/EXPERIMENT\_PLAN.md after the lock.}
+
+\paragraph{Data and agents.} D4RL locomotion \citep{fu2020d4rl}: hopper, walker2d and halfcheetah, each at medium and medium-replay. We use Diffusion-QL with the official per-dataset settings and $K=5$, trained for 500k steps (a stated deviation from the official 2M). The Q-weight is set to $\eta\in\{0.5,1,3\}\times$ the default to induce variation in failure, with three seeds each. Seed~0 calibrates thresholds and flagged levels; seeds 1--2 are held out.
+
+\paragraph{Labels.} The primary label is state-level over-estimation $e_j=\hat Q(s_j,a_j)-G_j$ against the observed discounted return-to-go. Only steps with a bounded truncation tail are kept. The binary label is the top 20\% of $e$, thresholded on calibration seeds. Secondary labels are episode return and checkpoint-level collapse.
+
+\paragraph{Baselines.} B1 is the behaviour-model denoising error (DOSER-style) \citep{doser2026}. B2 is critic disagreement. B3 covers $|\hat Q|$, signed $\hat Q$ and $\|a\|$. B4 is the $k$-NN distance to the dataset. B5 is $\|\nabla_a\hat Q\|$. B3 and B5 control for the confound that $\varphi$ and $e$ share the critic. We additionally recompute $\varphi$ with an independently trained FQE critic.
+
+\paragraph{Tests.}
+\begin{itemize}
+  \item H1: grouped-CV $\Delta$AUROC of baselines$+\varphi$ over baselines.
+  \item H2: drop-one-level importance against a level-permutation null.
+  \item H3: paired intervention arms.
+  \item H4: checkpoint-level leading indicator.
+  \item H5: a DAC-style replication.
+\end{itemize}
+Holm correction is applied across H1--H4, and every comparison uses group-bootstrap CIs.
+
+\section{Results}
+\subsection{Synthetic illustration (exploratory)}
+\draftnote{Optional. Allowed only as a clearly labelled synthetic illustration; numbers from results/synthetic/summary.json.}
+\pending{synthetic bandit: profiles by $\eta$, H1/H3 analogues}
+
+\subsection{Incremental predictive validity (H1)} \pending{Table: $\Delta$AUROC per dataset with CIs}
+\subsection{Localisation (H2)} \pending{Figure: per-level importance vs.\ permutation null}
+\subsection{Causal intervention (H3)} \pending{Figure: $\Delta e$ vs.\ $\Delta$return per arm}
+\subsection{Leading indicator (H4) and transfer (H5)} \pending{}
+
+\section{Limitations}
+DPAD depends on the quality of the behaviour model and on the Tweedie estimate at high noise. We ablate the latter by evaluating $g_k$ at $a_k$. The labels use Monte-Carlo returns from the policy's own evaluation episodes, so they cover only visited states. The intervention is a causal probe, not a tuned algorithm. Our benchmark scope is D4RL locomotion. \pending{limitations revealed by the results}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
