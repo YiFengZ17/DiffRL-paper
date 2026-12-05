@@ -125,6 +125,14 @@ The brief's per-task pilot cap (≤ 2 GPU-h) is respected by the pilot design. A
 3. The cumulative GPU-h projection exceeds 96 → stop new submissions and escalate.
 4. Any implementation discrepancy against published Diffusion-QL behaviour (P0 fail after 2 debug rounds) → escalate before science runs.
 
+## 9b. Design notes from the exploratory synthetic study (E-002; pending Kimi decision)
+
+Details are in `refine-logs/SYNTHETIC_RESULTS.md`. The study failed its own gate S1: it induced no exploitation, so it offers no evidence for or against DPAD. It did surface three issues that must be settled **before the lock**:
+
+1. **Sign ambiguity of A_k.** A policy at the critic's maximum shows strongly negative A_k at grad_at = x0. Decide the primary g_k: `x0`, `x0_beta` (behaviour Tweedie estimate, implemented) or both in φ. Sign-specific claims should be dropped or re-specified accordingly.
+2. **Failure induction.** Add at least one failure-inducing arm to the η grid so that gate P1 has a realistic chance: 10× η, a 10 % data subsample, or `max_q_backup`. Update the budget if one is added.
+3. **Baseline saturation.** Report base AUROC alongside ΔAUROC. Treat a dataset or label with base AUROC > 0.95 as uninformative for H1 rather than as a failure.
+
 ## 10. Threats and mitigations
 
 - **Behaviour-model quality confounds d_k.** Report the BC model's held-out denoising loss. As a sensitivity analysis, recompute φ with a second BC seed and report the rank correlation of the profiles.

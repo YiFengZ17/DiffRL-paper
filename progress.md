@@ -2,41 +2,42 @@
 
 > 恢复入口文件。上半部分是**当前状态**，每轮覆盖更新；下半部分是**按时间排序的历史日志**（2026-12-05 整理：合并了重复的 API 重试记录，修正了 attempt 7/8/9 的顺序；原始逐条文本保留在 git 历史 `3c40511:progress.md` 中）。附加式科学发现记录在 `findings.md`。
 
-## 当前状态（2026-12-05）
+## 当前状态（2026-12-05，第二轮结束）
 
 | 项 | 状态 |
 |---|---|
-| 阶段 | 05 查新：dossier 已完成，**等待新开 Kimi 会话给出结论**。06 实验计划已有 **DRAFT**；07 有预审批代码脚手架 |
-| Active idea | 未锁定。生产方预评估建议：C5（DPAD）作为主线，C10 只作为评估协议，C7 需重构（发现机制缺陷） |
-| 队列 / 实验 ID | `[]` / 无；GPU 小时 **0**；未运行任何训练 |
-| 本轮生产模型 | Claude Code 会话（Anthropic 模型族），**不是**分配的 Kimi 3.1 Pro / DeepSeek Flash，偏离已记录在 `findings.md` |
-| 独立评审 | 本轮没有任何评审回执；04 步的 Kimi 初筛回执仍然有效 |
+| 阶段 | 05 查新等待新开 Kimi 会话给出结论；06 计划与研究契约为 **DRAFT**；07 代码已对照官方 Diffusion-QL 核对，35 个 CPU 测试全部通过；13 论文骨架可编译（无结果） |
+| Active idea | 未锁定。生产方建议：C5（DPAD）作为主线，C10 只作为评估协议，C7 需重构 |
+| 实验 | GPU 小时 **0**；一个 CPU 探索性合成实验 E-002（**未通过自身 S1 门**，没有制造出失败，不构成 DPAD 证据） |
+| 本轮生产模型 | Claude Code 会话（不是分配的 Kimi / DeepSeek），偏离已记录在 `findings.md` |
 
-### 本轮产物
+### 关键结论（生产方判断，待独立评审）
 
-- `idea-stage/novelty/search_3_websearch.json`：10 条 WebSearch 查询台账（摘要级证据）。本容器内 arXiv API 与 Semantic Scholar 被代理拦截（403）。
-- `idea-stage/novelty/NOVELTY_DOSSIER.md`：C5/C7/C10 的最近工作、delta、NOVELTY VERDICT LIMITS，以及生产方预评估（不是结论）。
-- `idea-stage/novelty/kimi_novelty_review_prompt.md`：可直接粘贴给新开 Kimi 会话的评审提示。
-- `refine-logs/EXPERIMENT_PLAN.md`（DRAFT）：H1–H5、基线 B1–B5、试点门 P0–P3、GPU 预算约 76/96 h（估算值）、停止条件。
-- `code/`：DPAD 实现与 27 个 CPU 测试（全部通过）。脚本在计划为 DRAFT 时拒绝运行科学实验。
+1. 官方 Diffusion-QL 核对：
+   - 超参数与配置一致；
+   - LR 衰减实际上等于关闭；
+   - 官方评估用的是在线 actor，并在 50 个候选里做 softmax 选择。
 
-### 本轮关键判断（均为生产方判断，待独立评审）
-
-1. **C10**：通用的"配对种子降低方差"已有直接前作（2512.24145；2605.04732 还指出朴素 CRN 可能**增大**方差）→ 降级为全项目评估协议。
-2. **C7**：DPPO 的 old/current 比率是在**存储的**去噪链上计算的，所以"old/current 共享噪声"要么是空操作，要么等于换了估计器 → 内部机制缺陷，标为 REFORMULATE（不是 ABANDON）。
-3. **C5**：最近邻是 DOSER（2605.08202，逐步去噪误差作为 OOD 信号）；没有找到逐噪声层"对齐度"作为失败预测器的前作。条件是必须证明相对 DOSER 等基线有增量预测力，并做因果干预和领先指标分析。
-4. 冒烟测试发现一个混杂：φ 与标签 e=Q̂−G 共享 critic，随机网络也会产生正的 ΔAUROC → 已加入 B5（‖∇Q‖）与带符号的 Q̂ 作为基线，并计划用独立 critic 做敏感性分析。
+   详见 `findings.md`。
+2. E-002：提高 η 让策略**更好**，而不是被 critic 利用（γ=0，没有自举）。它暴露了 **A_k 的符号歧义**：策略到达 critic 最大值时 A_k 强烈为负。计划 §9b 列出了锁定前需要 Kimi 决定的三件事：
+   - g_k 取在哪里；
+   - 是否加入一个诱发失败的实验组；
+   - 基线 AUROC 饱和时怎么处理。
+3. 预算（估算，3.5 ms/步）：
+   - 试点 3.7 GPU 小时；
+   - 主实验 65.9 GPU 小时（不含 H5 和预留）；
+   - 3 卡串行约 22 小时，每卡 2 个进程约 11 小时。
 
 ### 下一步（按顺序）
 
-1. **[需用户/调度器]** 在新开的 Kimi 3.1 Pro 会话中运行 `idea-stage/novelty/kimi_novelty_review_prompt.md`，原文保存为 `kimi_novelty_review_response.md`，并在 `findings.md` 记录 reviewer 身份。
-2. 若选中 C5：由 Kimi 审阅并锁定 `refine-logs/EXPERIMENT_PLAN.md`（删除 DRAFT 标记），补写 `idea-stage/docs/research_contract.md`。
-3. 07（DeepSeek Flash）：按 `code/README.md` 清单完成以下事项：
-   - 核对 TO-VERIFY 项；
-   - 用 `--dry-run` 检查流程；
-   - 运行 `preflight_timing.py` 测速，用实测替换计划 §8 的估算。
-4. 计划锁定后再经 `aris-automation submit` 提交试点（≤2 GPU h/任务，≤8 GPU h 合计）。
-5. 在源机器上把 `.aris/traces/` 与 `.aris/verify-papers/` 提交进 git（`.gitignore` 已放行），并直读 DOSER、NSPG、2512.24145、2605.04732、2609.24144 的方法章节。
+1. **[用户/调度器]** 在新开的 Kimi 会话中运行 `idea-stage/novelty/kimi_novelty_review_prompt.md`（第 05 步结论）。
+2. **[用户/调度器]** 若选中 C5：用 `refine-logs/kimi_plan_review_prompt.md` 锁定计划，需要处理 §9b。
+3. **[源机器]** 提交 `.aris/traces`、`.aris/verify-papers`；核对 DAC、DOSER 的原文公式和参考文献中标为 VERIFY 的条目（本容器访问不了 arXiv）。
+4. **[GPU 机器，第 07 步]** 按顺序：
+   - `pytest`；
+   - `train.py --dry-run`（首次会测试 Minari 能否从 HF 下载数据集）；
+   - `preflight_timing.py`，然后用实测值重新生成 `jobs_*.jsonl`。
+5. 计划锁定后：`run_queue.py refine-logs/jobs_pilot.jsonl --gpus 0,1,2 --per-gpu 2`，然后按 P0–P3 判定。
 
 ---
 
@@ -110,3 +111,9 @@
 
 - 见上方"当前状态"。本容器网络：arXiv/Semantic Scholar/download.pytorch.org 返回 403，PyPI 可用；WebSearch 可用。
 - 未运行任何训练；仅在 scratchpad 虚拟环境（CPU torch）中运行单元测试。
+
+### 2026-12-05 第二轮（Claude Code 会话）
+
+- 对照官方 Diffusion-QL 核对实现；新增 FQE、H4、任务图与本地多 GPU 队列；写研究契约草案、论文骨架、计划锁定评审提示。
+- 合成实验 E-002（预注册在 `697fe62`）：S1 未通过；发现 A_k 的符号歧义。见 `refine-logs/SYNTHETIC_RESULTS.md`。
+- 安装了 TeX Live（apt）用于编译论文；arXiv 仍无法访问。

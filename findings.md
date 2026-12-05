@@ -74,3 +74,11 @@
 - **New code**: an FQE independent critic plus `diagnose.py --grad-critic`; H4 aggregation; a job-graph generator; a local multi-GPU queue. The test count is now 34+.
 - **Budget projection from the job graph** (estimate, 3.5 ms/step assumed): pilot 3.7 GPU-h, main 65.9 GPU-h (excluding H5 and the reserve). Main on 3 GPUs: 22 h with 1 process per GPU, about 11 h with 2 per GPU (lower bound). A measured rate above about 4.5 ms/step would breach the 96 GPU-h cap, and requires escalation.
 - **Drafts**: `idea-stage/docs/research_contract.md` (claim ledger) and `paper/main.tex` (6-page skeleton, no results, compiles with TeX Live 2023 installed via apt). Bib entries marked VERIFY need primary-source checks.
+
+## 2026-12-05 — Exploratory synthetic study E-002: failed its own exploitation gate; A_k sign ambiguity found
+
+- **Class**: EXPLORATORY-SYNTHETIC, pre-lock, CPU. The protocol was committed before the runs (`697fe62`). Producer: Claude Code session. Raw: `results/synthetic/summary.json`. Write-up: `refine-logs/SYNTHETIC_RESULTS.md`.
+- **S1 FAIL.** On held-out seeds, mean over-estimation at η = 10 minus η = 0.3 was −0.0027 [−0.0049, −0.0007]. Higher η *improved* the policy: regret fell from about 0.15 to about 0.005. The γ = 0 bandit has no bootstrapping, so its critic was accurate and identical across η. Per protocol, S2 (ΔAUROC +0.044 [+0.026, +0.062]), S3 (percentile 0.93) and S4 (targeted Δe CI includes 0) are not interpretable.
+- **Design finding.** A_k at grad_at = x0 is strongly negative (about −0.9 at levels 2–5) for *better* policies, and the oracle alignment with the true reward gradient shows the same. A_k's sign therefore does not indicate failure. Implemented the `grad_at="x0_beta"` variant and flagged the choice for Kimi before the lock (plan §9b).
+- **Pairing.** Intervention contrasts had ρ ≈ 0.9 and a paired/independent variance ratio of about 0.10. This is exploratory support for the C10 protocol when arms share the noise-to-action map.
+- **Proposed before the lock** (Kimi decides): a failure-inducing arm (10× η, a data subsample or max_q_backup); reporting base AUROC; possibly a second, pre-registered synthetic study with bootstrapping.

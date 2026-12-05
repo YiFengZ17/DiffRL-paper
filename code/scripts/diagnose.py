@@ -27,7 +27,7 @@ def main():
     ap.add_argument("--eval-npz", required=True)
     ap.add_argument("--out", default=None)
     ap.add_argument("--M", type=int, default=4, help="noise streams per state")
-    ap.add_argument("--grad-at", choices=["x0", "xk"], default="x0")
+    ap.add_argument("--grad-at", choices=["x0", "xk", "x0_beta"], default="x0")
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--tail", type=int, default=300)
     ap.add_argument("--batch", type=int, default=2048)

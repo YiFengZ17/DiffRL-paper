@@ -5,7 +5,11 @@ step ``i`` (level ``k = i + 1``) on the *policy's own* chain ``a_K -> ... -> a_0
 
     d_k = mu_pi(a_k) - mu_beta(a_k)    guidance-attributable drift
     b_k = mu_beta(a_k) - a_k           behaviour drift
-    g_k = grad_a mean_i Q_i(s, a) at a = x0_hat_k  (or at a_k, ablation)
+    g_k = grad_a mean_i Q_i(s, a) at a = x0_hat_k   (grad_at="x0", primary in the DRAFT plan)
+          or at a_k (grad_at="xk", ablation)
+          or at the BEHAVIOUR model's Tweedie estimate (grad_at="x0_beta"): proposed
+          revision after the synthetic study, where A_k(x0) was strongly negative for
+          policies that had already reached the critic's maximum (sign ambiguity).
     A_k = cos(d_k, g_k);  R_k = |d_k| / (|b_k| + eps);  C_k = cos(mu_pi(a_k) - a_k, b_k)
 
 Arrays returned have columns ordered by level ``k = 1..K`` (column ``k-1``).
@@ -49,9 +53,10 @@ def dpad_profile_single(
     x = noise[0]
     for j, i in enumerate(reversed(range(K)), start=1):
         mu_p, x0_p, _ = policy.p_mean(x, i, state)
-        mu_b, _, _ = behavior.p_mean(x, i, state)
+        mu_b, x0_b, _ = behavior.p_mean(x, i, state)
         d, b, u = mu_p - mu_b, mu_b - x, mu_p - x
-        g = critic_grad(critic, state, x0_p if grad_at == "x0" else x)
+        at = {"x0": x0_p, "xk": x, "x0_beta": x0_b}[grad_at]
+        g = critic_grad(critic, state, at)
         out["A"][:, i] = _cos(d, g)
         out["C"][:, i] = _cos(u, b)
         out["d_norm"][:, i] = d.norm(dim=-1)

@@ -323,3 +323,11 @@ def test_softmax_selection_paired_and_valid():
     # selected action must be one of the candidates
     cand = ag.actor.sample(s.repeat_interleave(N, 0), noise=z).view(3, N, AD)
     assert all(any(torch.allclose(a1[b], cand[b, j]) for j in range(N)) for b in range(3))
+
+
+def test_grad_at_variants():
+    p, b, critic, s = pol(0), pol(1), QEnsemble(SD, AD, 2, 32), torch.randn(6, SD)
+    z = p.make_noise(6, torch.Generator().manual_seed(0))
+    outs = {g: dpad_profile_single(p, b, critic, s, z, grad_at=g)["A"] for g in ("x0", "xk", "x0_beta")}
+    assert all(o.shape == (6, K) for o in outs.values())
+    assert not torch.allclose(outs["x0"], outs["x0_beta"])

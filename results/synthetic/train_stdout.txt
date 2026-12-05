@@ -4,3 +4,12 @@ agent_eta3_s0 954s
 agent_eta10_s0 958s
 bc_s1 82s
 agent_eta0.3_s0 959s
+agent_eta3_s1 931s
+agent_eta10_s1 939s
+agent_eta1_s1 941s
+agent_eta0.3_s1 918s
+bc_s2 77s
+agent_eta10_s2 908s
+agent_eta1_s2 917s
+agent_eta3_s2 922s
+agent_eta0.3_s2 917s

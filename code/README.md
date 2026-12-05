@@ -26,11 +26,11 @@ The plan is in `refine-logs/EXPERIMENT_PLAN.md` (DRAFT). The scripts refuse to s
 | `scripts/make_jobs.py` | pilot/main job graph (JSONL with dependencies and GPU-h estimates) → `refine-logs/jobs_{pilot,main}.jsonl` |
 | `scripts/run_queue.py` | local dependency-aware runner: N GPUs × P processes per GPU, resumable; `--dry-run` prints the makespan estimate |
 | `configs/{pilot,main}.json` | DRAFT configs. Diffusion-QL per-dataset values were verified against the official repo; deviations are listed in `_status` |
-| `tests/` | 34 CPU tests (unit tests, tool tests, and a diagnose → analyze pipeline on a toy environment) |
+| `tests/` | 35 CPU tests (unit tests, tool tests, and a diagnose → analyze pipeline on a toy environment) |
 
 ## Stage 07 checklist (owner: DeepSeek V4.1 Flash)
 
-1. `pip install -r code/requirements.txt`, then `pytest -q code/tests` (expected: 34 passed).
+1. `pip install -r code/requirements.txt`, then `pytest -q code/tests` (expected: 35 passed).
 2. Diffusion-QL was verified against the official code on 2026-12-05 (see `findings.md`). Two items still need verification before H5 or the B1 comparison is claimed: the DAC target in `dac_like_loss`, and the DOSER error definition in `denoising_error`.
 3. `python code/scripts/train.py --config code/configs/pilot.json --dataset mujoco/hopper/medium-replay-v0 --dry-run`. This checks that the Minari download, environment recovery, evaluation records and checkpoint IO all work.
 4. `python code/scripts/preflight_timing.py --device cuda` on one RTX 2080 Ti. Paste the JSON into plan §8 and re-project the budget.

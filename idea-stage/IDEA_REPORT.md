@@ -210,7 +210,7 @@ _Pending Phase 4.5._
 
 ## Next Steps
 
-1. Run the fresh Kimi 3.1 Pro novelty review using `idea-stage/novelty/kimi_novelty_review_prompt.md`. Save the raw reply and the reviewer identity.
-2. If C5 is selected, have Kimi review and then lock the DRAFT plan in `refine-logs/EXPERIMENT_PLAN.md`, together with the research contract `idea-stage/docs/research_contract.md`. This is the Stage 06 to 07 handoff.
-3. Pre-approval implementation scaffolding is in `code/` (CPU unit tests only; no training run). Do not submit GPU jobs before the plan is locked.
-4. On the origin machine, re-verify the key neighbours at method depth: DOSER, NSPG, 2512.24145, 2605.04732, 2609.24144. Also identify C5's second failure-prediction hit from `search_1.json`.
+1. Run the fresh Kimi 3.1 Pro novelty review with `idea-stage/novelty/kimi_novelty_review_prompt.md`.
+2. If C5 is selected, run the Stage 06 lock review with `refine-logs/kimi_plan_review_prompt.md`. It must resolve plan §9b: the choice of g_k (sign ambiguity found in the exploratory synthetic study E-002), a failure-inducing arm, and the treatment of baseline saturation.
+3. Stage 07 on the GPU host, following the checklist in `code/README.md`. No pilot before the lock.
+4. On the origin machine, re-verify the key neighbours at method depth (DOSER, NSPG, 2512.24145, 2605.04732, 2609.24144) and the DAC and DOSER formulas.

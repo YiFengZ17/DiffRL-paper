@@ -17,7 +17,7 @@
 - Novelty dossier: `idea-stage/novelty/` (search ledger, dossier, fresh-Kimi review prompt; verdict pending)
 - Research contract: `idea-stage/docs/research_contract.md` (DRAFT, claim ledger)
 - Experiment plan: `refine-logs/EXPERIMENT_PLAN.md` (DRAFT, not locked)
-- Code: `code/` (pre-approval, 34 CPU tests; see `code/README.md`); job graphs `refine-logs/jobs_{pilot,main}.jsonl`
+- Code: `code/` (pre-approval, 35 CPU tests; see `code/README.md`); job graphs `refine-logs/jobs_{pilot,main}.jsonl`
 - Evidence index: `refine-logs/EVIDENCE_INDEX.md`; exploratory synthetic study: `experiments/synthetic/`, `refine-logs/SYNTHETIC_RESULTS.md`
 - Results: `refine-logs/EXPERIMENT_RESULTS.md` (pending)
 - Review: `review-stage/AUTO_REVIEW.md` (pending)

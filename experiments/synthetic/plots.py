@@ -14,6 +14,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[2]
 import os  # noqa: E402
@@ -33,7 +34,7 @@ def profiles(res):
     etas = res["etas"]
     K = res["K"]
     ks = list(range(1, K + 1))
-    fig, axes = plt.subplots(1, 3, figsize=(9.0, 2.7), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 2.7), layout="constrained")
     panels = [("A", "alignment $A_k=\\cos(d_k, g_k)$", (-1, 1)),
               ("A_true", "oracle $\\cos(d_k, \\nabla_a r)$", (-1, 1)),
               ("logR", "dominance $\\log R_k$", None)]
@@ -47,7 +48,8 @@ def profiles(res):
         if ylim:
             ax.set_ylim(*ylim)
             ax.axhline(0, color=TXT2, lw=0.8)
-    axes[0].legend(loc="lower left", fontsize=8)
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="outside right center", fontsize=8)
     fig.suptitle("Synthetic bandit (exploratory): mean DPAD profile on held-out seeds", color=TXT, fontsize=9)
     return fig
 
@@ -66,6 +68,7 @@ def interventions(res):
         pts.append((x["mean"], y["mean"], f"{kind}, $\\lambda$={lam}"))
     ax.axhline(0, color=TXT2, lw=0.8)
     ax.axvline(0, color=TXT2, lw=0.8)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
     _repel_labels(fig, ax, pts)
     ax.set_xlabel("$\\Delta$ over-estimation $e$ vs. no intervention")
     ax.set_ylabel("$\\Delta$ true reward vs. no intervention")
@@ -89,7 +92,7 @@ def _repel_labels(fig, ax, pts, min_gap_px=18):
                 ly = qy + min_gap_px
         placed.append((px, ly))
         dy_pt = (ly - py) * 72.0 / fig.dpi
-        ax.annotate(pts[i][2], xy=(pts[i][0], pts[i][1]), xytext=(7, dy_pt), textcoords="offset points",
+        ax.annotate(pts[i][2], xy=(pts[i][0], pts[i][1]), xytext=(12, dy_pt), textcoords="offset points",
                     fontsize=8, color=TXT, va="center",
                     arrowprops=dict(arrowstyle="-", color=GRID, lw=0.6) if abs(ly - py) > 1 else None)
 
