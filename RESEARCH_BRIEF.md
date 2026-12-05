@@ -34,6 +34,6 @@
 
 ## 交付要求
 
-- 独立目录：`/home/zyf/ARIS/workspace/Diffusion RL paper`。
+- 独立目录：`/home/zyf/ARIS/workspace/Diffusion RL paper`（GitHub 镜像：`YiFengZ17/DiffRL-paper`；`.aris/` 中的运行状态不入库，但 `traces/` 与 `verify-papers/` 证据应提交）。
 - 完整留痕：检索查询与来源、候选及淘汰理由、评审提示与原始回复、代码版本、配置、原始结果、统计脚本、图表、论文源码、编译日志、审计报告。
 - 最终交付：可编译 LaTeX 论文、PDF、图表、复现说明、结果与主张对应表、局限与后续工作清单。

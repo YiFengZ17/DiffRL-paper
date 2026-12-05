@@ -1,0 +1,93 @@
+{
+  "_status": "DRAFT main config (Stage 10). Same TO-VERIFY caveat as pilot.json.",
+  "batch_size": 256,
+  "max_action": 1.0,
+  "steps": {
+    "agent": 500000,
+    "behavior": 100000
+  },
+  "checkpoint_every": {
+    "agent": 25000,
+    "behavior": 50000
+  },
+  "agent": {
+    "K": 5,
+    "hidden": 256,
+    "n_critics": 2,
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "tau": 0.005,
+    "eta": 1.0,
+    "grad_norm": 4.0,
+    "ema_decay": 0.995,
+    "ema_every": 5,
+    "ema_start": 1000,
+    "ema_warmup": "freeze",
+    "max_q_backup": false,
+    "lr_decay_steps": 500000,
+    "loss": "dql"
+  },
+  "datasets": {
+    "mujoco/hopper/medium-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 9.0
+      }
+    },
+    "mujoco/hopper/medium-replay-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 4.0
+      }
+    },
+    "mujoco/walker2d/medium-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 1.0
+      }
+    },
+    "mujoco/walker2d/medium-replay-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 4.0
+      }
+    },
+    "mujoco/halfcheetah/medium-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 9.0
+      }
+    },
+    "mujoco/halfcheetah/medium-replay-v0": {
+      "agent": {
+        "eta": 1.0,
+        "grad_norm": 2.0
+      }
+    }
+  },
+  "eval": {
+    "episodes": 20,
+    "max_steps": 1000,
+    "protocol_seed": 2026
+  },
+  "h3": {
+    "lams": [
+      0.5,
+      0.0
+    ],
+    "control_seed": 7,
+    "episodes": 50,
+    "protocol_seed": 4049
+  },
+  "eta_mults": [
+    0.5,
+    1.0,
+    3.0
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "calibration_seed": 0
+}

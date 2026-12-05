@@ -6,16 +6,18 @@
 - **Mode**: fully autonomous; all decisions and evidence logged
 - **Quality target**: top-journal-level rigor; acceptance is never guaranteed
 - **Compute**: local 4×RTX 2080 Ti (11GB each)
-- **Current stage**: idea discovery / novelty assessment for C5, C7 and C10
-- **Active idea**: not selected yet
+- **Current stage**: 05 novelty assessment. The dossier is ready and awaits a fresh-Kimi verdict. A DRAFT 06 plan and pre-approval 07 code scaffold exist; no training has been run.
+- **Active idea**: not locked. Producer proposal: C5 (DPAD) as primary, C10 as evaluation protocol only, C7 to be reformulated.
 - **Target venue**: to be selected explicitly after the method and evidence are known
 
 ## Canonical artifacts
 
 - Research brief: `RESEARCH_BRIEF.md`
 - Idea report: `idea-stage/IDEA_REPORT.md` (literature landscape + independently triaged candidates; novelty/review/refinement pending)
+- Novelty dossier: `idea-stage/novelty/` (search ledger, dossier, fresh-Kimi review prompt; verdict pending)
 - Research contract: `idea-stage/docs/research_contract.md` (pending)
-- Experiment plan: `refine-logs/EXPERIMENT_PLAN.md` (pending)
+- Experiment plan: `refine-logs/EXPERIMENT_PLAN.md` (DRAFT, not locked)
+- Code: `code/` (pre-approval scaffold, 27 CPU tests; see `code/README.md`)
 - Results: `refine-logs/EXPERIMENT_RESULTS.md` (pending)
 - Review: `review-stage/AUTO_REVIEW.md` (pending)
 - Paper: `paper/main.tex` and `paper/main.pdf` (pending)

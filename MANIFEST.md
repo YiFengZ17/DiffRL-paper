@@ -18,3 +18,9 @@
 | 2026-12-03 11:05 | /idea-creator | .aris/traces/idea-creator/triage_1_prompt.md and triage_2_prompt.md | idea-creator | Saved full and compressed cross-model triage prompts; both calls timed out without review evidence |
 | 2026-12-04 12:05 | /idea-creator | .aris/traces/idea-creator/triage_11_response.md | idea-creator | Successful fresh-Kimi independent triage with full ranking and selected novelty slate |
 | 2026-12-04 12:05 | /novelty-check | .aris/traces/novelty-check/search_1.json | novelty-check | Partial C5/C7/C10 query ledger with pending rate-limited aliases; no verdict |
+| 2026-12-05 | claude-code session | idea-stage/novelty/search_3_websearch.json | novelty-check | 10 WebSearch queries for C5/C7/C10 (search-summary level); arXiv/S2 blocked here |
+| 2026-12-05 | claude-code session | idea-stage/novelty/NOVELTY_DOSSIER.md | novelty-check | Closest work, deltas, verdict limits, producer pre-assessment (no verdict) |
+| 2026-12-05 | claude-code session | idea-stage/novelty/kimi_novelty_review_prompt.md | novelty-check | Prompt for the fresh Kimi 3.1 Pro novelty review |
+| 2026-12-05 | claude-code session | refine-logs/EXPERIMENT_PLAN.md | experiment-plan | DRAFT C5 plan: H1–H5, B1–B5, pilot gates P0–P3, budget, stop criteria |
+| 2026-12-05 | claude-code session | code/ | implementation | Pre-approval DPAD scaffold + 27 CPU tests; no training run |
+| 2026-12-05 | claude-code session | progress.md, CLAUDE.md, .gitignore | maintenance | Recovery log reorganised; dashboard updated; .aris traces made trackable |

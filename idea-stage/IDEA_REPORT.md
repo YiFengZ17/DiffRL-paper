@@ -4,7 +4,7 @@
 **Run IDs**: `generative-diffusion-rl-20261203` / `generative-diffusion-rl-idea-20261203`  
 **Date**: 2026-12-03  
 **Pipeline**: research-lit → idea-creator → novelty-check → research-review → research-refine-pipeline  
-**Current status**: independent candidate triage complete; novelty assessment in progress for C5, C7 and C10; no active method selected and no experiment conducted.
+**Current status** (updated 2026-12-05): independent triage complete. Stage 05 novelty dossier ready for a fresh-Kimi verdict: C5 proposed as primary, C10 as protocol only, C7 to be reformulated. No active method is locked and no experiment has been run.
 
 > **Evidence boundary.** The 19 entries below were directly observed in successful arXiv API/abstract-page responses. Method summaries use only visible abstract, first-page, or figure-caption previews. `verify_papers.py` could not be executed because bash calls were denied, so this report does **not** claim a formal helper PASS. Except where a paper preview explicitly states a venue, publication status remains unestablished. No literature-reported number is an experimental result of this project.
 
@@ -188,12 +188,17 @@ The original candidate annotations follow; candidate IDs are stable and the sect
 
 ## Novelty Verification
 
-**In progress; no candidate has received a novelty verdict.** Independent triage selected C5, C7 and C10. The first focused-search ledger is `.aris/traces/novelty-check/search_1.json`.
+**Status: search advanced on 2026-12-05; no independent verdict yet.** Earlier partial ledger: `.aris/traces/novelty-check/search_1.json` (origin machine only). New ledger, tracked in git: `idea-stage/novelty/search_3_websearch.json` (10 WebSearch queries, search-summary level). Producer pre-assessment and verdict limits: `idea-stage/novelty/NOVELTY_DOSSIER.md`. Prompt for the fresh reviewer: `idea-stage/novelty/kimi_novelty_review_prompt.md`.
 
-- **C5**: narrow gradient-alignment, denoising-cosine, score-alignment and denoising-trajectory-diagnostic queries returned zero; failure-prediction returned two hits, with Diff-DAgger directly inspected. The second hit remains pending due to arXiv rate limiting.
-- **C7**: common-random-number/policy-gradient returned three hits. OSCC (2609.33543) was directly inspected and concerns coupled counterfactual rollouts in imperfect-information learning; the visible abstract does not establish C7’s diffusion-policy old/current denoising-noise pairing. CRN+PPO and paired-noise+diffusion-policy returned zero. Several alias queries remain rate-limited.
-- **C10**: new paired-evaluation and paired-seed queries are pending due to arXiv rate limiting; prior broad queries and the statistical-precipice paper are not sufficient for a verdict.
-- WebSearch failed for all three focused query formulations. No independent novelty-review call or PROCEED/CAUTION/ABANDON verdict exists yet.
+The 2026-12-05 work was produced by a Claude Code session, not the assigned `kimi-k3.1-pro`. The deviation is recorded in `findings.md`. Nothing below is a verdict.
+
+| Candidate | Closest new evidence | Producer pre-assessment (not a verdict) |
+|---|---|---|
+| C10 | 2512.24145 (paired seeds = CRN; gain set by covariance); 2605.04732 (naive CRN can raise variance); Muninn, CriticHack and Golden Ticket already pair or fix diffusion noise | CAUTION. The generic claim is known. Use as the **project evaluation protocol** rather than as the contribution. |
+| C7 | DPPO evaluates ratios on the **stored** denoising chain, so old/current CRN is a no-op or an estimator change. Neighbours of the reformulation: 2609.24144, the NeurIPS 2026 CRN–GRPO case study, SDPO, TreeGRPO/BranchGRPO, FLAG | **REFORMULATE** (internal mechanism flaw, not prior work). C7′ is CAUTION / low priority. |
+| C5 | DOSER 2605.08202 (per-step denoising error as an OOD signal) is closest; NSPG 2609.06882; Q-ensemble gradient-uncertainty guidance; DAC. No per-noise-level alignment failure predictor found | CAUTION → PROCEED if it shows incremental validity over DOSER-style error, a causal test-time intervention and leading-indicator evidence. Proposed **primary**, with C1-style gating as the intervention arm. |
+
+Earlier observations (2026-12-04) still stand. C7's OSCC neighbour (2609.33543) concerns imperfect-information coupling. Zero-hit queries are not novelty evidence.
 
 ## External Critical Review
 
@@ -205,7 +210,7 @@ _Pending Phase 4.5._
 
 ## Next Steps
 
-1. Resume Stage 05 from `.aris/traces/novelty-check/search_1.json`; retry the rate-limited arXiv aliases sequentially after cooldown, including C5’s second failure-prediction hit, C7’s antithetic/correlated/shared-noise and DDPO-variance aliases, and C10’s paired-evaluation/common-random-number/paired-seed queries.
-2. Build a candidate-specific novelty dossier with core claims, closest directly verified papers, explicit deltas and the required NOVELTY VERDICT LIMITS. Obtain a fresh-session Kimi 3.1 Pro verdict for each surviving candidate; ABANDON requires a named paper containing the result.
-3. Do not treat zero query hits as proof or promote C4 merely because it was labeled high-upside. Only C5, C7 and C10 are in the present novelty slate.
-4. After positive novelty receipts, conduct independent critical research review and then lock the experiment plan/pilot criteria. No GPU submission is authorized yet; queue and processed experiment ID sets remain empty.
+1. Run the fresh Kimi 3.1 Pro novelty review using `idea-stage/novelty/kimi_novelty_review_prompt.md`. Save the raw reply and the reviewer identity.
+2. If C5 is selected, have Kimi review and then lock the DRAFT plan in `refine-logs/EXPERIMENT_PLAN.md`, together with the research contract `idea-stage/docs/research_contract.md`. This is the Stage 06 to 07 handoff.
+3. Pre-approval implementation scaffolding is in `code/` (CPU unit tests only; no training run). Do not submit GPU jobs before the plan is locked.
+4. On the origin machine, re-verify the key neighbours at method depth: DOSER, NSPG, 2512.24145, 2605.04732, 2609.24144. Also identify C5's second failure-prediction hit from `search_1.json`.

@@ -1,4 +1,8 @@
-.aris/
+# .aris holds resumable run state (ignored) plus evidence traces that the
+# evidence policy requires to be traceable: track traces/ and verify-papers/.
+.aris/*
+!.aris/traces/
+!.aris/verify-papers/
 __pycache__/
 *.pyc
 .venv/
@@ -11,3 +15,5 @@ paper/*.bbl
 paper/*.blg
 paper/*.fls
 paper/*.fdb_latexmk
+results/analysis/
+.pytest_cache/

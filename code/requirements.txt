@@ -1,0 +1,6 @@
+# Stage 07 environment (Python 3.10–3.13). Pin exact versions in refine-logs once installed on the GPU host.
+torch>=2.2
+numpy>=1.26
+gymnasium[mujoco]>=1.0
+minari[hf]>=0.5
+pytest>=8
