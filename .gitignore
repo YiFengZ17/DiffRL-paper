@@ -1,0 +1,13 @@
+.aris/
+__pycache__/
+*.pyc
+.venv/
+results/raw/
+experiments/data/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
